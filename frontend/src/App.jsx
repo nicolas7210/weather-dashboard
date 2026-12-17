@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Sun, Moon, Cloud, CloudSun, CloudMoon,
   CloudRain, CloudSnow, CloudLightning,
   CloudFog, Search, Droplets, Wind,
-  Thermometer, Sunrise, Sunset, LoaderCircle
+  Thermometer, Sunrise, Sunset, LoaderCircle, Star
 } from "lucide-react";
 
 import "./App.css";
+
+const API_URL = "http://127.0.0.1:5000";
 
 function weatherDescription(code) {
   if (code === 0) return "Clear";
@@ -56,11 +58,72 @@ function App() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function searchWeather(e) {
-    e.preventDefault();
+  const [favorites, setFavorites] = useState([]);
+  const [favoriteError, setFavoriteError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function loadFavorites() {
+    try {
+      const response = await fetch(`${API_URL}/favorites`);
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error("Unable to load favorites.");
+      }
+
+      setFavorites(data);
+      setFavoriteError("");
+
+    } catch (err) {
+      setFavoriteError(err.message);
+    }
+  }
+
+  useEffect(() => {
+    loadFavorites();
+  }, []);
+
+  const isFavorite = weather && favorites.some(
+    (favorite) =>
+      favorite.city.toLowerCase() === weather.city.toLowerCase()
+  );
+
+  async function saveFavorite() {
+    if (!weather || isFavorite || saving) return;
+
+    setSaving(true);
+    setFavoriteError("");
+
+    try {
+      const response = await fetch(`${API_URL}/favorites`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          city: weather.city
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to save city.");
+      }
+
+      await loadFavorites();
+
+    } catch (err) {
+      setFavoriteError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function fetchWeather(cityName) {
     setError("");
 
-    if (!city.trim()) {
+    if (!cityName.trim()) {
       setError("Please enter a city.");
       return;
     }
@@ -69,7 +132,7 @@ function App() {
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:5000/weather/${encodeURIComponent(city.trim())}`
+        `${API_URL}/weather/${encodeURIComponent(cityName.trim())}`
       );
 
       const data = await response.json();
@@ -85,6 +148,16 @@ function App() {
     } finally {
       setLoading(false);
     }
+  }
+
+  function searchWeather(e) {
+    e.preventDefault();
+    fetchWeather(city);
+  }
+
+  function selectFavorite(cityName) {
+    setCity(cityName);
+    fetchWeather(cityName);
   }
 
   let theme = "default";
@@ -128,6 +201,32 @@ function App() {
 
         {error && <p className="error">{error}</p>}
 
+        {favoriteError && (
+          <p className="error">{favoriteError}</p>
+        )}
+
+        {favorites.length > 0 && (
+          <section className="glass favorites-section">
+            <h3 className="section-title">
+              FAVORITE CITIES
+            </h3>
+
+            <div className="favorites-list">
+              {favorites.map((favorite, index) => (
+                <button
+                  key={index}
+                  className="favorite-city"
+                  disabled={loading}
+                  onClick={() => selectFavorite(favorite.city)}
+                >
+                  <Star size={16} />
+                  {favorite.city}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         {!weather && !loading && (
           <div className="welcome">
             <CloudSun size={100} strokeWidth={1} />
@@ -145,7 +244,23 @@ function App() {
             <section className="hero glass">
               <div>
                 <p className="eyebrow">CURRENT WEATHER</p>
-                <h1>{weather.city}</h1>
+
+                <div className="city-heading">
+                  <h1>{weather.city}</h1>
+
+                  <button
+                    className={`favorite-button ${isFavorite ? "saved" : ""}`}
+                    onClick={saveFavorite}
+                    disabled={saving || isFavorite || loading}
+                    aria-label="Save city to favorites"
+                    title={isFavorite ? "Already saved" : "Save to favorites"}
+                  >
+                    <Star
+                      size={26}
+                      fill={isFavorite ? "currentColor" : "none"}
+                    />
+                  </button>
+                </div>
 
                 <div className="temperature">
                   {weather.temperature}°

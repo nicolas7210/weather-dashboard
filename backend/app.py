@@ -1,16 +1,19 @@
 import requests
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 from geocoding import get_coordinates
 from weather import get_weather
 from utils import celsius_to_fahrenheit, kmh_to_mph
+from database import favorites
 
 app = Flask(__name__)
 CORS(app, origins=["http://localhost:5173"])
 
+
 @app.route("/")
 def home():
     return "Weather API is running!"
+
 
 @app.route("/weather/<city>")
 def weather(city):
@@ -78,6 +81,31 @@ def weather(city):
         return jsonify({
             "error": "Unable to fetch weather data"
         }), 502
+
+
+@app.route("/favorites", methods=["POST"])
+def add_favorite():
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON data"}), 400
+
+    city = data.get("city")
+
+    if not isinstance(city, str) or not city.strip():
+        return jsonify({"error": "City is required"}), 400
+
+    city = city.strip()
+
+    favorites.insert_one({"city": city})
+
+    return jsonify({"message": "City saved successfully"}), 201
+
+@app.route("/favorites", methods=["GET"])
+def get_favorites():
+    cities = list(favorites.find({}, {"_id": 0}))
+    return jsonify(cities)
+
 
 if __name__ == "__main__":
     app.run(debug=True)

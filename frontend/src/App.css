@@ -357,4 +357,58 @@ footer {
     gap: 8px;
     grid-template-columns: 55px 32px 30px 1fr 30px;
   }
+}.favorites-section {
+  margin-top: 20px;
+  margin-bottom: 20px;
+}
+
+.favorites-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.favorite-city {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  color: inherit;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.2s;
+}
+
+.favorite-city:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.city-heading {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.favorite-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 8px;
+}
+
+.favorite-button:hover {
+  color: #ffd166;
+}
+
+.favorite-button.saved {
+  color: #ffd166;
+  opacity: 1;
+  cursor: default;
 }
